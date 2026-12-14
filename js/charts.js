@@ -84,8 +84,13 @@
     const m = { t: 10, r: 8, b: 22, l: 30 };
     const iw = W - m.l - m.r;
     const ih = H - m.t - m.b;
-    const rawLo = Math.min(0, ...all);
-    const rawHi = Math.max(1, ...all);
+    let rawLo = Math.min(0, ...all);
+    let rawHi = Math.max(1, ...all);
+    if (opts.fit) { // asse adattato ai dati invece di partire da 0
+      const a = Math.min(...all), b = Math.max(...all);
+      const padV = (b - a) * 0.15 || Math.abs(b) * 0.05 || 1;
+      rawLo = a - padV; rawHi = b + padV;
+    }
     const tickStep = niceMax((rawHi - rawLo) / 4);
     const lo = Math.floor(rawLo / tickStep) * tickStep;
     const hi = Math.ceil(rawHi / tickStep) * tickStep;
@@ -96,7 +101,8 @@
 
     for (let v = lo; v <= hi + 1e-9; v += tickStep) {
       el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'grid' }, svg);
-      el('text', { x: m.l - 4, y: y(v) + 3, 'text-anchor': 'end' }, svg).textContent = Math.round(v);
+      el('text', { x: m.l - 4, y: y(v) + 3, 'text-anchor': 'end' }, svg).textContent =
+        tickStep < 1 ? v.toFixed(tickStep < 0.1 ? 2 : 1).replace('.', ',') : Math.round(v);
     }
     if (lo < 0) el('line', { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: 'var(--muted)', 'stroke-width': 1 }, svg);
 
@@ -115,11 +121,64 @@
         d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
         pen = true;
       });
-      el('path', {
-        d, fill: 'none', stroke: s.color, 'stroke-width': 2,
-        'stroke-linejoin': 'round', 'stroke-linecap': 'round',
-        'stroke-dasharray': s.dashed ? '4 3' : 'none',
-      }, svg);
+      if (!s.noLine) {
+        el('path', {
+          d, fill: 'none', stroke: s.color, 'stroke-width': 2,
+          'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+          'stroke-dasharray': s.dashed ? '4 3' : 'none',
+        }, svg);
+      }
+      if (s.dots) {
+        s.values.forEach((v, i) => {
+          if (v == null || isNaN(v)) return;
+          const c = el('circle', { cx: x(i), cy: y(v), r: 3.5, fill: s.color }, svg);
+          if (s.titles && s.titles[i]) el('title', {}, c).textContent = s.titles[i];
+        });
+      }
+    });
+  }
+
+  /** Barre affiancate (una per serie) per ogni etichetta.
+   *  labels: [string], series: [{name, values, color}] */
+  function groupedBars(container, labels, series, opts = {}) {
+    const all = series.flatMap((s) => s.values).filter((v) => v != null && !isNaN(v));
+    if (!all.length || all.every((v) => !v)) return empty(container, opts.emptyText);
+    container.innerHTML = '';
+    const W = widthOf(container);
+    const H = opts.height || 170;
+    const m = { t: 10, r: 6, b: 22, l: 30 };
+    const iw = W - m.l - m.r;
+    const ih = H - m.t - m.b;
+    const max = niceMax(Math.max(...all));
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label || 'grafico' }, container);
+
+    for (let i = 0; i <= 4; i++) {
+      const yy = m.t + ih - (ih * i) / 4;
+      el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, class: 'grid' }, svg);
+      const v = (max * i) / 4;
+      el('text', { x: m.l - 4, y: yy + 3, 'text-anchor': 'end' }, svg).textContent =
+        max < 5 ? v.toFixed(1).replace('.', ',') : Math.round(v);
+    }
+
+    const step = iw / labels.length;
+    const groupW = step * 0.8;
+    const bw = Math.max(2, groupW / series.length);
+    const labelEvery = Math.ceil(labels.length / 8);
+    labels.forEach((lab, i) => {
+      series.forEach((s, j) => {
+        const v = s.values[i] || 0;
+        const h = (v / max) * ih;
+        const x = m.l + i * step + (step - groupW) / 2 + j * bw;
+        const r = el('rect', {
+          x: x + 0.5, y: m.t + ih - h, width: Math.max(1, bw - 1), height: Math.max(0, h),
+          rx: Math.min(3, bw / 3), fill: s.color,
+        }, svg);
+        const fmt = opts.format ? opts.format(v) : v;
+        el('title', {}, r).textContent = `${s.name} · ${lab}: ${fmt}`;
+      });
+      if (showTick(i, labels.length, labelEvery)) {
+        el('text', { x: m.l + i * step + step / 2, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = lab;
+      }
     });
   }
 
@@ -178,5 +237,5 @@
     }
   }
 
-  window.Charts = { bars, lines, zoneBars, profile };
+  window.Charts = { bars, lines, groupedBars, zoneBars, profile };
 })();

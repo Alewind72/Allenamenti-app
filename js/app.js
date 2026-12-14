@@ -53,7 +53,7 @@
 
   /* ---------- navigazione ---------- */
 
-  const VIEWS = ['analisi', 'crea', 'piano', 'impostazioni'];
+  const VIEWS = ['analisi', 'crea', 'piano', 'confronto', 'impostazioni'];
   let analysisLoaded = false;
 
   function route() {
@@ -67,6 +67,7 @@
     if (v === 'analisi') enterAnalysis();
     if (v === 'crea') renderBuilder();
     if (v === 'piano') PlanUI.enter();
+    if (v === 'confronto') ConfrontoUI.enter();
   }
 
   /* ---------- impostazioni ---------- */

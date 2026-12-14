@@ -18,6 +18,11 @@ Web app (PWA) in italiano per **intervals.icu**, ottimizzata per smartphone Andr
   - **Adatta il volume automaticamente**: sceglie il volume più alto che non fa salire la fitness di più di 5 punti a settimana e non porta la forma (TSB) sotto −25.
   - **Valuta il piano** (verde / giallo / rosso): crescita della fitness, fatica, recupero a fine mese, quota di tempo facile, giorni consecutivi. Se il piano è troppo blando ti dice quante ore servirebbero.
   - Carica tutte le sedute nel calendario in un colpo solo, e permette di **eliminarle** se vuoi rifare il piano. Ogni seduta si può aprire e modificare in «Crea».
+- **Confronto stagioni**: confronta lo stesso periodo in due anni diversi (di default dal 1° novembre a oggi contro lo stesso periodo dell'anno prima; anche ultimi 30/90 giorni, da inizio anno o date a scelta). Considera solo le uscite in bici (escluse e-bike) e mostra:
+  - «Cosa è cambiato»: un riassunto in parole semplici (volume, intensità, fitness, efficienza, decoupling, tempo facile);
+  - tabella con uscite, ore, km, TSS, CTL a inizio e fine periodo, EF medio e decoupling medio, con le differenze in verde/rosso;
+  - ore e TSS per settimana affiancati, CTL sovrapposto giorno per giorno, percentuale di tempo nelle zone;
+  - efficienza aerobica (EF, uscite ≥ 1h) e decoupling (uscite ≥ 1h30') uscita per uscita.
 - **Crea allenamento**: editor di allenamenti in bici a zone (Z1–Z7, sweet spot, % FTP, rampe) con ripetute, profilo grafico, durata e carico stimato. Ci sono modelli pronti (Z2, tempo, sweet spot, soglia, VO2max, 30/30). L'allenamento viene caricato nel calendario di intervals.icu con `POST /api/v1/athlete/{id}/events` e il formato testo del workout builder di intervals.icu, quindi lo puoi sincronizzare su Garmin, Wahoo, Zwift, ecc.
 
 ## Dove trovo chiave API e Athlete ID
