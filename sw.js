@@ -1,6 +1,6 @@
 /* Service worker: rende l'app disponibile offline.
  * Le chiamate all'API di intervals.icu non vengono mai messe in cache. */
-const CACHE = 'allenamenti-v3';
+const CACHE = 'allenamenti-v4';
 const ASSETS = [
   './',
   './index.html',
