@@ -1,6 +1,6 @@
 /* Service worker: rende l'app disponibile offline.
  * Le chiamate all'API di intervals.icu non vengono mai messe in cache. */
-const CACHE = 'allenamenti-v4';
+const CACHE = 'allenamenti-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,9 @@ self.addEventListener('fetch', (event) => {
 
   // Rete prima (per ricevere gli aggiornamenti), cache se offline.
   event.respondWith(
-    fetch(req)
+    // no-cache: chiede sempre a GitHub se il file è cambiato, così dopo un aggiornamento
+    // non restano in memoria file vecchi mescolati a quelli nuovi
+    (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(req, { cache: 'no-cache' }))
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

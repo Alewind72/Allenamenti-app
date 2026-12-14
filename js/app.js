@@ -67,7 +67,7 @@
     if (v === 'analisi') enterAnalysis();
     if (v === 'crea') renderBuilder();
     if (v === 'piano') PlanUI.enter();
-    if (v === 'confronto') ConfrontoUI.enter();
+    if (v === 'confronto' && window.ConfrontoUI) ConfrontoUI.enter();
   }
 
   /* ---------- impostazioni ---------- */
