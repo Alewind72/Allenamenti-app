@@ -597,8 +597,8 @@
     const items = [
       ['⏱', fmtDur(r.secs)],
       ['↔', r.km ? fmt(r.km, r.km < 100 ? 1 : 0) + ' km' : null],
-      ['⚡', r.watts ? fmt(r.watts) + ' W' : null],
-      ['NP', r.np ? fmt(r.np) + ' W' + (r.ftp ? ` (${fmt((r.np / r.ftp) * 100)}% FTP)` : '') : null],
+      ['Pot. media', r.watts ? fmt(r.watts) + ' W' + (r.ftp ? ` (${fmt((r.watts / r.ftp) * 100)}% FTP)` : '') : null],
+      ['Pot. normalizzata', r.np ? fmt(r.np) + ' W' + (r.ftp ? ` (${fmt((r.np / r.ftp) * 100)}% FTP)` : '') : null],
       ['Z2', r.z2 != null ? fmtDur(r.z2) + (r.zTot ? ` (${fmt((r.z2 / r.zTot) * 100)}%)` : '') : null],
       ['♥', r.hr ? fmt(r.hr) : null],
       ['⟳', r.cad ? fmt(r.cad) + ' rpm' : null],
@@ -610,6 +610,7 @@
     items.forEach(([k, v]) => {
       if (v == null) return;
       const s = document.createElement('span');
+      if (k.startsWith('Pot.')) s.className = 'ride-power';   // una riga ciascuna, ben leggibili
       s.append(k + ' ');
       const b = document.createElement('b');
       b.textContent = v;
@@ -664,8 +665,8 @@
       };
       q('Ore', p.hours, c.hours, 1, '');
       q('Z2', p.z2Hours, c.z2Hours, 1, ' h');
-      q('W', p.watts, c.watts, 0, '');
-      q('NP', p.np, c.np, 0, '');
+      q('Pot. media', p.watts, c.watts, 0, ' W');
+      q('NP', p.np, c.np, 0, ' W');
       sum.append(h, quick);
       det.appendChild(sum);
 
