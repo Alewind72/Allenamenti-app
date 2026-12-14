@@ -152,10 +152,11 @@
     const max = niceMax(Math.max(...all));
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label || 'grafico' }, container);
 
-    for (let i = 0; i <= 4; i++) {
-      const yy = m.t + ih - (ih * i) / 4;
+    const div = max >= 5 && (max / 4) % 1 !== 0 ? 5 : 4;   // evita tacche come 63 o 188
+    for (let i = 0; i <= div; i++) {
+      const yy = m.t + ih - (ih * i) / div;
       el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, class: 'grid' }, svg);
-      const v = (max * i) / 4;
+      const v = (max * i) / div;
       el('text', { x: m.l - 4, y: yy + 3, 'text-anchor': 'end' }, svg).textContent =
         max < 5 ? v.toFixed(1).replace('.', ',') : Math.round(v);
     }

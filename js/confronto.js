@@ -299,6 +299,8 @@
         prev: analyze(aP, wP, r.prev),
         curr: analyze(aC, wC, r.curr),
       };
+      setStatus(st, 'Scarico le curve di potenza mese per mese…', 'info', true);
+      data.curves = await loadCurves(data.prev, data.curr);
       storeSet(CACHE_KEY, data);
       loaded = true;
       setStatus(st, '');
@@ -722,6 +724,7 @@
     renderSummary(P, C);
     renderTable(P, C);
     renderDetail(P, C);
+    renderCurves(data);
 
     // Ore e TSS a settimana
     const nW = Math.max(P.hoursW.length, C.hoursW.length);
@@ -790,6 +793,176 @@
     ], { label: 'Decoupling', emptyText: 'Nessuna uscita di almeno 1h30\' con potenza e FC.' });
   }
 
+  /* ---------- curva di potenza ---------- */
+
+  // Durate mostrate nel grafico (in secondi) e quelle "chiave" della tabella.
+  const CURVE_D = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200];
+  const KEY_D = [5, 60, 300, 1200, 3600];
+  const KEY_NAMES = { 5: '5 secondi', 60: '1 minuto', 300: '5 minuti', 1200: '20 minuti', 3600: '60 minuti' };
+
+  function durLabel(d) {
+    if (d < 60) return d + 's';
+    if (d < 3600) return d / 60 + "'";
+    return d % 3600 ? `${Math.floor(d / 3600)}h${(d % 3600) / 60}` : d / 3600 + 'h';
+  }
+
+  /** Estrae durate e watt dalla risposta di intervals.icu (accetta più formati). */
+  function parseCurve(res) {
+    let item = res;
+    if (res && Array.isArray(res.list)) item = res.list[0];
+    else if (Array.isArray(res)) item = res[0];
+    if (!item) return null;
+    const secs = item.secs;
+    const vals = item.values || item.watts;
+    if (!Array.isArray(secs) || !Array.isArray(vals) || !secs.length) return null;
+    return { secs, vals, weight: item.weight || null };
+  }
+
+  /** Watt a una durata: se manca il punto esatto prende il primo punto più lungo (stima prudente). */
+  function valueAt(c, d) {
+    for (let i = 0; i < c.secs.length; i++) {
+      if (c.secs[i] >= d) return c.vals[i] || null;
+    }
+    return null;
+  }
+
+  /** Curva per un intervallo di date: migliore tra bici su strada e bici indoor. */
+  async function fetchCurve(start, end) {
+    const res = await Promise.all(['Ride', 'VirtualRide'].map((t) =>
+      Api.getPowerCurve(start, end, t).catch((e) => {
+        if ([0, 401, 403, 429].includes(e.status)) throw e;
+        return null;
+      })));
+    const curves = res.map(parseCurve).filter(Boolean);
+    if (!curves.length) return null;
+    const v = CURVE_D.map((d) => {
+      const xs = curves.map((c) => valueAt(c, d)).filter((x) => x != null);
+      return xs.length ? Math.max(...xs) : null;
+    });
+    if (v.every((x) => x == null)) return null;
+    return { v, weight: curves.map((c) => c.weight).find(Boolean) || null };
+  }
+
+  async function loadCurves(P, C) {
+    const months = buckets(C, 'mesi').reverse();   // in ordine di calendario
+    const win = (S, d0, d1) => [addDays(parseDay(S.start), d0), addDays(parseDay(S.start), Math.min(d1, S.nDays - 1))];
+    const jobs = [{ title: 'Tutto il periodo', sub: '', d0: 0, d1: C.nDays - 1 }, ...months];
+    try {
+      const out = [];
+      for (const m of jobs) {    // una alla volta: poche richieste insieme a intervals.icu
+        const [ps, pe] = win(P, m.d0, m.d1);
+        const [cs, ce] = win(C, m.d0, m.d1);
+        const [prev, curr] = await Promise.all([fetchCurve(ps, pe), fetchCurve(cs, ce)]);
+        out.push({ title: m.title, sub: m.sub, prev, curr });
+      }
+      return { durations: CURVE_D, items: out };
+    } catch (e) {
+      return { error: e.message };
+    }
+  }
+
+  function renderCurves(data) {
+    const P = data.prev;
+    const C = data.curr;
+    const cv = data.curves;
+    const card = $('#cmp-pc-card');
+    card.hidden = !cv;
+    if (!cv) return;
+    if (cv.error || !cv.items || !cv.items.some((it) => it.prev || it.curr)) {
+      $('#cmp-pc-body').hidden = true;
+      $('#cmp-pc-msg').hidden = false;
+      $('#cmp-pc-msg').textContent = cv.error
+        ? 'Non sono riuscito a scaricare le curve di potenza: ' + cv.error
+        : 'intervals.icu non ha restituito curve di potenza per questi periodi (servono uscite con il misuratore di potenza).';
+      return;
+    }
+    $('#cmp-pc-body').hidden = false;
+    $('#cmp-pc-msg').hidden = true;
+
+    // menu mesi
+    const sel = $('#cmp-pc-month');
+    const keep = sel.value;
+    sel.innerHTML = '';
+    cv.items.forEach((it, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = it.title + (it.sub ? ` (${it.sub})` : '');
+      sel.appendChild(o);
+    });
+    sel.value = keep && Number(keep) < cv.items.length ? keep : String(cv.items.length > 1 ? cv.items.length - 1 : 0);
+    const it = cv.items[Number(sel.value)];
+    const idx = (d) => cv.durations.indexOf(d);
+
+    // grafico della curva
+    // dal minuto in su: lo scatto (molti più watt) schiaccerebbe il resto del grafico
+    const from = cv.durations.indexOf(60);
+    Charts.lines($('#cmp-pc-chart'), cv.durations.slice(from).map(durLabel), [
+      { values: it.prev ? it.prev.v.slice(from) : [], color: COL_PREV, dots: true },
+      { values: it.curr ? it.curr.v.slice(from) : [], color: COL_CURR, dots: true },
+    ], { label: 'Curva di potenza', fit: true, emptyText: 'Nessun dato di potenza in questo mese.' });
+
+    // tabella sulle durate chiave
+    const pS = {};
+    const cS = {};
+    const rows = [];
+    KEY_D.forEach((d) => {
+      pS['d' + d] = it.prev ? it.prev.v[idx(d)] : null;
+      cS['d' + d] = it.curr ? it.curr.v[idx(d)] : null;
+      rows.push([KEY_NAMES[d], 'd' + d, 0, ' W', true]);
+    });
+    const pw = it.prev && it.prev.weight;
+    const cw = it.curr && it.curr.weight;
+    if (pw && cw) {
+      [300, 1200].forEach((d) => {
+        pS['k' + d] = pS['d' + d] ? pS['d' + d] / pw : null;
+        cS['k' + d] = cS['d' + d] ? cS['d' + d] / cw : null;
+        rows.push([KEY_NAMES[d] + ' in W/kg', 'k' + d, 2, '', true]);
+      });
+    }
+    // in % della FTP (la FTP di ciascun anno)
+    if (P.sum.ftp && C.sum.ftp) {
+      pS.f1200 = pS.d1200 ? (pS.d1200 / P.sum.ftp) * 100 : null;
+      cS.f1200 = cS.d1200 ? (cS.d1200 / C.sum.ftp) * 100 : null;
+      rows.push(['20 minuti in % FTP', 'f1200', 0, '%', null]);
+    }
+    buildTable($('#cmp-pc-table'), pS, cS, P.name, C.name, rows);
+
+    // commento
+    const box = $('#cmp-pc-summary');
+    box.innerHTML = '';
+    const ul = document.createElement('ul');
+    const groups = [
+      [[5, 60], 'Scatto e potenza anaerobica (5 s – 1 min)'],
+      [[300], 'Motore massimo, VO2max (5 min)'],
+      [[1200, 3600], 'Soglia e resistenza (20 – 60 min)'],
+    ];
+    groups.forEach(([ds, label]) => {
+      const ch = ds.map((d) => pctChange(cS['d' + d], pS['d' + d])).filter((x) => x != null);
+      if (!ch.length) return;
+      const m = ch.reduce((a, b) => a + b, 0) / ch.length;
+      const li = document.createElement('li');
+      li.className = m >= 3 ? 'ok' : m <= -3 ? 'warn' : 'info';
+      li.textContent = `${label}: ${m >= 3 ? 'migliorato' : m <= -3 ? 'peggiorato' : 'simile'} (${m > 0 ? '+' : ''}${fmt(m, 1)}%).`;
+      ul.appendChild(li);
+    });
+    if (!ul.children.length) {
+      const li = document.createElement('li');
+      li.className = 'info';
+      li.textContent = 'Per questo mese manca la curva di uno dei due anni: il confronto non è possibile.';
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+
+    // record mese per mese su una durata
+    const months = cv.items.slice(1);
+    const dSel = Number($('#cmp-pc-dur').value) || 1200;
+    $('#cmp-pc-rec-card').hidden = months.length < 1;
+    Charts.groupedBars($('#cmp-pc-rec'), months.map((m) => m.title.slice(0, 3)), [
+      { name: P.name, values: months.map((m) => (m.prev ? m.prev.v[idx(dSel)] || 0 : 0)), color: COL_PREV },
+      { name: C.name, values: months.map((m) => (m.curr ? m.curr.v[idx(dSel)] || 0 : 0)), color: COL_CURR },
+    ], { label: 'Migliore potenza mese per mese', format: (v) => fmt(v) + ' W', emptyText: 'Nessun dato di potenza.' });
+  }
+
   /* ---------- avvio ---------- */
 
   function init() {
@@ -806,6 +979,10 @@
     };
     ['#cmp-preset', '#cmp-years', '#cmp-from', '#cmp-to'].forEach((s) => $(s).addEventListener('change', onChange));
     $('#cmp-go').addEventListener('click', load);
+    ['#cmp-pc-month', '#cmp-pc-dur'].forEach((id) => $(id).addEventListener('change', () => {
+      const c = storeGet(CACHE_KEY);
+      if (c && c.curves) renderCurves(c);
+    }));
     document.querySelectorAll('#cmp-seg button').forEach((b) => b.addEventListener('click', () => {
       detailMode = b.dataset.mode;
       const c = storeGet(CACHE_KEY);

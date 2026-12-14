@@ -123,6 +123,21 @@
       });
     },
 
+    /** Curva di potenza (migliori watt per ogni durata) tra due date, per un tipo di attività. */
+    async getPowerCurve(oldest, newest, type = 'Ride') {
+      const o = isoDate(oldest);
+      const n = isoDate(newest);
+      try {
+        return await request('/athlete/{athlete}/power-curves', { query: { type, curves: `r.${o}.${n}` } });
+      } catch (e) {
+        // se il formato "curves" non è accettato, riprova con le date semplici
+        if (e.status >= 400 && e.status < 500 && ![401, 403, 429].includes(e.status)) {
+          return request('/athlete/{athlete}/power-curves', { query: { type, oldest: o, newest: n } });
+        }
+        throw e;
+      }
+    },
+
     createEvent(event) {
       return request('/athlete/{athlete}/events', { method: 'POST', body: event });
     },

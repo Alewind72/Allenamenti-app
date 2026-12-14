@@ -252,6 +252,38 @@
           <div class="table-wrap"><table id="cmp-table" class="cmp-table"></table></div>
         </div>
 
+        <div class="card" id="cmp-pc-card" hidden>
+          <h2>Curva di potenza</h2>
+          <p class="hint">I tuoi watt migliori per ogni durata, uscite su strada e indoor insieme. Più in alto = più forte su quella durata. Il grafico parte da 1 minuto; lo scatto è nella tabella.</p>
+          <p class="status info" id="cmp-pc-msg" hidden></p>
+          <div id="cmp-pc-body">
+            <label class="field">
+              <span>Mese</span>
+              <select id="cmp-pc-month"></select>
+            </label>
+            <div id="cmp-pc-chart" class="chart"></div>
+            <div class="legend cmp-legend"></div>
+            <div id="cmp-pc-summary" class="verdict"></div>
+            <div class="table-wrap"><table id="cmp-pc-table" class="cmp-table"></table></div>
+          </div>
+        </div>
+
+        <div class="card" id="cmp-pc-rec-card" hidden>
+          <h2>Potenza migliore mese per mese</h2>
+          <label class="field">
+            <span>Durata</span>
+            <select id="cmp-pc-dur">
+              <option value="5">5 secondi (scatto)</option>
+              <option value="60">1 minuto</option>
+              <option value="300">5 minuti (VO2max)</option>
+              <option value="1200" selected>20 minuti (soglia)</option>
+              <option value="3600">60 minuti (resistenza)</option>
+            </select>
+          </label>
+          <div id="cmp-pc-rec" class="chart"></div>
+          <div class="legend cmp-legend"></div>
+        </div>
+
         <div class="card">
           <h2>Nel dettaglio</h2>
           <div id="cmp-seg" class="seg" role="group" aria-label="Dettaglio">
