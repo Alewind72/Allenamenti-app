@@ -336,3 +336,4 @@ details.bucket > :last-child { margin-bottom: 12px; }
 .ride-name { font-weight: 600; font-size: 14px; }
 .ride-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .ride-stats b { color: var(--text); font-weight: 600; }
+.ride-stats .ride-power { flex-basis: 100%; }
