@@ -23,6 +23,8 @@ Web app (PWA) in italiano per **intervals.icu**, ottimizzata per smartphone Andr
   - tabella con uscite, ore, km, TSS, CTL a inizio e fine periodo, EF medio e decoupling medio, con le differenze in verde/rosso;
   - ore e TSS per settimana affiancati, CTL sovrapposto giorno per giorno, percentuale di tempo nelle zone;
   - efficienza aerobica (EF, uscite ≥ 1h) e decoupling (uscite ≥ 1h30') uscita per uscita.
+  - **Ore in Z2 con la Z2 di ciascun anno**: il tempo in zona viene da intervals.icu, che lo calcola con FTP e zone valide il giorno di ogni uscita; così si confrontano le «vere» Z2 anche se la FTP è cambiata. Accanto ai watt ci sono anche FTP, potenza media e NP in % della FTP, cadenza e FC media.
+  - **Nel dettaglio**: mese per mese, settimana per settimana (la più recente in alto, già aperta) e uscita per uscita, con tutti questi valori e la differenza tra i due anni.
 - **Crea allenamento**: editor di allenamenti in bici a zone (Z1–Z7, sweet spot, % FTP, rampe) con ripetute, profilo grafico, durata e carico stimato. Ci sono modelli pronti (Z2, tempo, sweet spot, soglia, VO2max, 30/30). L'allenamento viene caricato nel calendario di intervals.icu con `POST /api/v1/athlete/{id}/events` e il formato testo del workout builder di intervals.icu, quindi lo puoi sincronizzare su Garmin, Wahoo, Zwift, ecc.
 
 ## Dove trovo chiave API e Athlete ID
